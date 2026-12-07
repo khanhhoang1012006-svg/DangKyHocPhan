@@ -1,75 +1,212 @@
 
+using Microsoft.EntityFrameworkCore;
+using Registration.Api.Data;
+using RegistrationModel = global::Registration.Api.Models.Registration;
+
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddDbContext<AppDbContext>(options =>
+{
+    var connectionString = builder.Configuration
+        .GetConnectionString("DefaultConnection");
+
+    options.UseNpgsql(connectionString);
+});
 
 var app = builder.Build();
 
-// Danh sách học phần mẫu
-var courses = new List<Course>
+// Kiem tra API
+app.MapGet("/", () => Results.Ok(new
 {
-    new(1, "INT101", "Lập trình Java", 40, 35),
-    new(2, "INT102", "Cơ sở dữ liệu", 50, 50),
-    new(3, "INT103", "Mạng máy tính", 45, 30),
-    new(4, "INT104", "Lập trình Web", 40, 20),
-    new(5, "INT105", "Trí tuệ nhân tạo", 35, 10)
-};
+    message = "Course Registration API is running",
+    version = "2.0"
+}));
 
-// API kiểm tra hệ thống
-app.MapGet("/", () =>
+// Danh sach hoc phan
+app.MapGet("/courses", async (AppDbContext db) =>
 {
-    return Results.Ok(new
-    {
-        message = "Course Registration API is running",
-        version = "1.0"
-    });
+    var courses = await db.Courses
+        .AsNoTracking()
+        .OrderBy(c => c.Id)
+        .Select(c => new
+        {
+            c.Id,
+            c.Code,
+            c.Name,
+            c.Capacity,
+            Registered = c.RegisteredCount,
+            Available = c.Capacity - c.RegisteredCount
+        })
+        .ToListAsync();
+
+    return Results.Ok(courses);
 });
 
-// API lấy danh sách học phần
-app.MapGet("/courses", () =>
+// Chi tiet hoc phan
+app.MapGet("/courses/{id:int}", async (int id, AppDbContext db) =>
 {
-    var result = courses.Select(c => new
-    {
-        c.Id,
-        c.Code,
-        c.Name,
-        c.Capacity,
-        c.Registered,
-        Available = c.Capacity - c.Registered
-    });
+    var course = await db.Courses
+        .AsNoTracking()
+        .Where(c => c.Id == id)
+        .Select(c => new
+        {
+            c.Id,
+            c.Code,
+            c.Name,
+            c.Capacity,
+            Registered = c.RegisteredCount,
+            Available = c.Capacity - c.RegisteredCount
+        })
+        .FirstOrDefaultAsync();
 
-    return Results.Ok(result);
+    return course is null
+        ? Results.NotFound(new { message = "Khong tim thay hoc phan" })
+        : Results.Ok(course);
 });
 
-// API xem chi tiết học phần
-app.MapGet("/courses/{id:int}", (int id) =>
+// Dang ky hoc phan
+app.MapPost("/registrations", async (
+    CreateRegistrationRequest request,
+    AppDbContext db) =>
 {
-    var course = courses.FirstOrDefault(c => c.Id == id);
+    if (request.StudentId <= 0 || request.CourseId <= 0)
+        return Results.BadRequest(new { message = "ID khong hop le" });
+
+    await using var transaction =
+        await db.Database.BeginTransactionAsync();
+
+    // Khoa dong lop hoc phan de tranh vuot suc chua
+    var course = await db.Courses
+        .FromSqlInterpolated(
+            $"SELECT * FROM courses WHERE \"Id\" = {request.CourseId} FOR UPDATE")
+        .FirstOrDefaultAsync();
 
     if (course is null)
+        return Results.NotFound(new { message = "Khong tim thay hoc phan" });
+
+    bool studentExists = await db.Students
+        .AnyAsync(s => s.Id == request.StudentId);
+
+    if (!studentExists)
+        return Results.NotFound(new { message = "Khong tim thay sinh vien" });
+
+    var existing = await db.Registrations
+        .FirstOrDefaultAsync(r =>
+            r.StudentId == request.StudentId &&
+            r.CourseId == request.CourseId);
+
+    if (existing?.Status == "Active")
+        return Results.Conflict(new { message = "Sinh vien da dang ky lop nay" });
+
+    if (course.RegisteredCount >= course.Capacity)
+        return Results.Conflict(new { message = "Lop hoc phan da day" });
+
+    RegistrationModel registration;
+
+    if (existing is not null)
     {
-        return Results.NotFound(new
+        existing.Status = "Active";
+        existing.CreatedAt = DateTime.UtcNow;
+        registration = existing;
+    }
+    else
+    {
+        registration = new RegistrationModel
         {
-            message = "Không tìm thấy học phần"
-        });
+            StudentId = request.StudentId,
+            CourseId = request.CourseId,
+            Status = "Active",
+            CreatedAt = DateTime.UtcNow
+        };
+
+        db.Registrations.Add(registration);
     }
 
-    return Results.Ok(new
-    {
-        course.Id,
-        course.Code,
-        course.Name,
-        course.Capacity,
-        course.Registered,
-        Available = course.Capacity - course.Registered
-    });
+    course.RegisteredCount++;
+
+    await db.SaveChangesAsync();
+    await transaction.CommitAsync();
+
+    return Results.Created(
+        $"/registrations/{registration.Id}",
+        new
+        {
+            registration.Id,
+            registration.StudentId,
+            registration.CourseId,
+            registration.Status,
+            Available = course.Capacity - course.RegisteredCount
+        });
+});
+
+// Huy dang ky hoc phan
+app.MapDelete("/registrations/{id:int}", async (
+    int id,
+    AppDbContext db) =>
+{
+    await using var transaction =
+        await db.Database.BeginTransactionAsync();
+
+    var current = await db.Registrations
+        .AsNoTracking()
+        .FirstOrDefaultAsync(r => r.Id == id);
+
+    if (current is null)
+        return Results.NotFound(new { message = "Khong tim thay dang ky" });
+
+    var course = await db.Courses
+        .FromSqlInterpolated(
+            $"SELECT * FROM courses WHERE \"Id\" = {current.CourseId} FOR UPDATE")
+        .FirstOrDefaultAsync();
+
+    if (course is null)
+        return Results.NotFound(new { message = "Khong tim thay hoc phan" });
+
+    var registration = await db.Registrations
+        .FirstAsync(r => r.Id == id);
+
+    if (registration.Status != "Active")
+        return Results.Conflict(new { message = "Dang ky da duoc huy" });
+
+    registration.Status = "Cancelled";
+    course.RegisteredCount--;
+
+    await db.SaveChangesAsync();
+    await transaction.CommitAsync();
+
+    return Results.NoContent();
+});
+
+// Danh sach hoc phan sinh vien da dang ky
+app.MapGet("/students/{studentId:int}/registrations", async (
+    int studentId,
+    AppDbContext db) =>
+{
+    bool studentExists = await db.Students
+        .AnyAsync(s => s.Id == studentId);
+
+    if (!studentExists)
+        return Results.NotFound(new { message = "Khong tim thay sinh vien" });
+
+    var registrations = await db.Registrations
+        .AsNoTracking()
+        .Where(r => r.StudentId == studentId && r.Status == "Active")
+        .OrderBy(r => r.Id)
+        .Select(r => new
+        {
+            r.Id,
+            r.StudentId,
+            r.CourseId,
+            CourseCode = r.Course.Code,
+            CourseName = r.Course.Name,
+            r.Status,
+            r.CreatedAt
+        })
+        .ToListAsync();
+
+    return Results.Ok(registrations);
 });
 
 app.Run();
 
-// Model lưu thông tin học phần
-record Course(
-    int Id,
-    string Code,
-    string Name,
-    int Capacity,
-    int Registered
-);
+public record CreateRegistrationRequest(int StudentId, int CourseId);
