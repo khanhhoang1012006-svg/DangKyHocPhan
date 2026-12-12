@@ -1,0 +1,27 @@
+
+syntax = "proto3";
+
+option csharp_namespace = "CourseCapacity.Grpc";
+
+package capacity;
+
+service CapacityService {
+  rpc CheckCapacity (CapacityRequest) returns (CapacityReply);
+  rpc ReserveSeat (SeatRequest) returns (CapacityReply);
+  rpc ReleaseSeat (SeatRequest) returns (CapacityReply);
+}
+
+message CapacityRequest {
+  int32 course_id = 1;
+}
+
+message SeatRequest {
+  int32 course_id = 1;
+  string operation_id = 2;
+}
+
+message CapacityReply {
+  bool success = 1;
+  string message = 2;
+  int32 available_seats = 3;
+}

@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/CourseCapacity.Service/CourseCapacity.Service.csproj" />
     <Project Path="src/Registration.Api/Registration.Api.csproj" />
   </Folder>
 </Solution>
