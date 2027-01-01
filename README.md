@@ -656,3 +656,66 @@ va cac tinh huong mat ket noi giua cac service.
 
 He thong chua co co che khoi phuc giao dich
 phan tan hoan chinh.
+
+## Tuan 7 - SignalR va giao dien website
+
+### Chuc nang da trien khai
+
+- Tao Registration.NotificationWeb bang ASP.NET Core .NET 10.
+- Xay dung giao dien HTML, CSS va JavaScript.
+- Hien thi danh sach hoc phan tu Registration API.
+- Tim kiem hoc phan theo ma va ten.
+- Dang ky va huy dang ky hoc phan qua REST API.
+- Hien thi danh sach hoc phan cua sinh vien.
+- Tich hop SignalR de cap nhat so cho giua cac trinh duyet.
+- Notification Service nhan su kien tu RabbitMQ.
+- Audit Worker tiep tuc luu lich su vao PostgreSQL.
+
+### Chay he thong
+
+Khoi dong PostgreSQL, RabbitMQ va Audit Worker:
+
+```powershell
+docker compose up -d postgres rabbitmq audit-worker
+```
+
+Chay Course Capacity Service:
+
+```powershell
+dotnet run --project src/CourseCapacity.Service --no-launch-profile
+```
+
+Chay Registration API:
+
+```powershell
+dotnet run --project src/Registration.Api --no-launch-profile --urls http://localhost:5000
+```
+
+Chay website:
+
+```powershell
+dotnet run --project src/Registration.NotificationWeb --no-launch-profile
+```
+
+Can cau hinh ConnectionStrings__DefaultConnection cho cac service
+truy cap PostgreSQL khi chay tren Windows.
+
+Website: http://localhost:5500
+
+### Ket qua kiem thu
+
+- Website da hien thi du lieu hoc phan tu API.
+- Dang ky va huy dang ky thanh cong tren website.
+- So cho duoc cap nhat giua hai tab trinh duyet qua SignalR.
+- Audit Worker da luu cac su kien RegistrationCreated
+  va RegistrationCancelled trong PostgreSQL.
+
+### Gioi han
+
+- Hien tai website dung ma sinh vien mau de kiem thu.
+- Chua co dang nhap va phan quyen that.
+- Chua co thoi khoa bieu va hoc phi du kien.
+- Chua co bo kiem thu tu dong day du.
+- Chua hoan thien co che phuc hoi giao dich phan tan.
+- Khong trien khai website hien tai len Internet khi
+  chua bo sung xac thuc va kiem soat quyen truy cap.

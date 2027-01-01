@@ -1,0 +1,150 @@
+﻿<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EduCourse - Đăng ký học phần</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="layout">
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-icon">🎓</div>
+            <div>
+                <strong>EduCourse</strong>
+                <small>CỔNG ĐĂNG KÝ HỌC PHẦN</small>
+            </div>
+        </div>
+
+        <nav>
+            <button class="nav-item active" data-view="dashboard">⌂ &nbsp; Tổng quan</button>
+            <button class="nav-item" data-view="courses">▦ &nbsp; Đăng ký học phần</button>
+            <button class="nav-item" data-view="my-courses">✓ &nbsp; Học phần của tôi</button>
+        </nav>
+
+        <div class="sidebar-note">
+            <strong>Thông báo hệ thống</strong>
+            <p>Dữ liệu học phần được cập nhật từ máy chủ.</p>
+        </div>
+    </aside>
+
+    <main class="main">
+        <header class="topbar">
+            <div>
+                <div class="breadcrumb">Hệ thống đào tạo / <span id="currentPage">Tổng quan</span></div>
+                <h1 id="pageTitle">Tổng quan học phần</h1>
+            </div>
+            <div class="top-actions">
+                <span id="connection" class="connection">SignalR đang kết nối...</span>
+                <div class="student-control">
+                    <label for="studentId">Sinh viên thử nghiệm</label>
+                    <input type="number" id="studentId" min="1" value="2">
+                </div>
+            </div>
+        </header>
+
+        <div id="notice" class="notice" hidden></div>
+
+        <section id="dashboard" class="view">
+            <div class="hero">
+                <div>
+                    <span class="hero-tag">HỆ THỐNG ĐĂNG KÝ HỌC PHẦN</span>
+                    <h2>Chào mừng đến với EduCourse!</h2>
+                    <p>Tra cứu học phần, đăng ký trực tuyến và theo dõi số chỗ còn lại.</p>
+                    <button id="exploreButton" class="primary-button">Khám phá học phần →</button>
+                </div>
+                <div class="hero-icon">🎓</div>
+            </div>
+
+            <div class="stats">
+                <div class="stat">
+                    <span>Học phần đang mở</span>
+                    <strong id="statCourses">—</strong>
+                    <small>Trong hệ thống</small>
+                </div>
+                <div class="stat">
+                    <span>Học phần đã đăng ký</span>
+                    <strong id="statRegistered">—</strong>
+                    <small>Của sinh viên được chọn</small>
+                </div>
+                <div class="stat">
+                    <span>Học phần còn chỗ</span>
+                    <strong id="statAvailable">—</strong>
+                    <small>Có thể đăng ký</small>
+                </div>
+            </div>
+
+            <div class="panel">
+                <div class="panel-heading">
+                    <div>
+                        <h3>Học phần nổi bật</h3>
+                        <p>Danh sách lấy trực tiếp từ Registration API</p>
+                    </div>
+                    <button class="link-button" data-go="courses">Xem tất cả →</button>
+                </div>
+                <div id="featuredCourses" class="featured"></div>
+            </div>
+        </section>
+
+        <section id="courses" class="view" hidden>
+            <div class="panel">
+                <div class="panel-heading">
+                    <div>
+                        <h3>Danh sách học phần</h3>
+                        <p>Chọn môn học phù hợp để đăng ký</p>
+                    </div>
+                    <input id="searchCourse" class="search" placeholder="Tìm mã hoặc tên học phần...">
+                </div>
+                <div class="table-scroll">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Mã HP</th>
+                                <th>Tên học phần</th>
+                                <th>Sức chứa</th>
+                                <th>Còn trống</th>
+                                <th>Trạng thái</th>
+                                <th>Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody id="coursesBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <section id="my-courses" class="view" hidden>
+            <div class="panel">
+                <div class="panel-heading">
+                    <div>
+                        <h3>Học phần đã đăng ký</h3>
+                        <p>Xem và hủy các đăng ký hiện tại</p>
+                    </div>
+                    <button id="refreshButton" class="outline-button">↻ Làm mới</button>
+                </div>
+                <div class="table-scroll">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Mã đăng ký</th>
+                                <th>Mã học phần</th>
+                                <th>Tên học phần</th>
+                                <th>Trạng thái</th>
+                                <th>Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody id="registrationsBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <footer>EduCourse • Dự án Phát triển ứng dụng phân tán • Phiên bản thử nghiệm tuần 7</footer>
+    </main>
+</div>
+
+<script src="https://unpkg.com/@microsoft/signalr@10.0.0/dist/browser/signalr.min.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>

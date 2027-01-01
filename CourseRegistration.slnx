@@ -3,5 +3,6 @@
     <Project Path="src/CourseCapacity.Service/CourseCapacity.Service.csproj" />
     <Project Path="src/Registration.Api/Registration.Api.csproj" />
     <Project Path="src/Registration.AuditWorker/Registration.AuditWorker.csproj" />
+    <Project Path="src/Registration.NotificationWeb/Registration.NotificationWeb.csproj" />
   </Folder>
 </Solution>
