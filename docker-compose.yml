@@ -1,5 +1,4 @@
-
-services:
+﻿services:
   postgres:
     image: postgres:17
     container_name: dangkyhocphan-postgres
@@ -18,5 +17,28 @@ services:
       timeout: 5s
       retries: 10
 
+  rabbitmq:
+    image: rabbitmq:4-management
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:15673:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+
+  audit-worker:
+    build:
+      context: .
+      dockerfile: src/Registration.AuditWorker/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_started
+    environment:
+      ConnectionStrings__DefaultConnection: "Host=postgres;Port=5432;Database=course_registration;Username=courseuser;Password=${POSTGRES_PASSWORD}"
+      RabbitMQ__Host: rabbitmq
+
 volumes:
   postgres_data:
+  rabbitmq_data:

@@ -1,4 +1,4 @@
-﻿
+
 using CourseCapacity.Grpc;
 using Grpc.Core;
 using Microsoft.EntityFrameworkCore;
@@ -211,6 +211,9 @@ app.MapPost("/registrations", async (
         }
 
         await db.SaveChangesAsync();
+
+        await db.Database.ExecuteSqlInterpolatedAsync($"INSERT INTO registration_outbox (event_id, event_type, registration_id, student_id, course_id) VALUES ({Guid.NewGuid()}, {"RegistrationCreated"}, {registration.Id}, {request.StudentId}, {request.CourseId})");
+
         await transaction.CommitAsync();
 
         return Results.Created(
@@ -327,6 +330,9 @@ app.MapDelete("/registrations/{id:int}", async (
         registration.Status = "Cancelled";
 
         await db.SaveChangesAsync();
+
+        await db.Database.ExecuteSqlInterpolatedAsync($"INSERT INTO registration_outbox (event_id, event_type, registration_id, student_id, course_id) VALUES ({Guid.NewGuid()}, {"RegistrationCancelled"}, {registration.Id}, {registration.StudentId}, {registration.CourseId})");
+
         await transaction.CommitAsync();
 
         return Results.NoContent();
@@ -402,4 +408,3 @@ public record CreateRegistrationRequest(
     int CourseId,
     string OperationId
 );
-

@@ -614,3 +614,45 @@ Qua các giai đoạn đầu, dự án đã xây dựng được nền tảng RE
 Các kết quả kiểm thử bước đầu cho thấy chức năng tra cứu, đăng ký, hủy và quản lý sức chứa hoạt động đúng trong những tình huống đã thử nghiệm.
 
 Trong các tuần tiếp theo, hệ thống sẽ được mở rộng theo hướng tăng khả năng phối hợp giữa các service, bổ sung xử lý sự kiện và xây dựng trải nghiệm đăng ký học phần trực quan hơn.
+
+## Tuan 6 - RabbitMQ va Audit Worker
+
+### Chuc nang da trien khai
+
+- Tich hop RabbitMQ vao Docker Compose.
+- Tao fanout exchange `registration.events`.
+- Tao hang doi `registration.audit`.
+- Su dung PostgreSQL Transactional Outbox.
+- Phat su kien RegistrationCreated va RegistrationCancelled.
+- Xay dung Registration.AuditWorker.
+- Luu lich su su kien vao bang `registration_audit`.
+- Chong ghi trung lich su bang `event_id`.
+
+### Chay cac service
+
+```powershell
+docker compose up -d --build postgres rabbitmq audit-worker
+```
+
+### Kiem tra Audit Worker
+
+```powershell
+docker compose logs --tail 50 audit-worker
+```
+
+RabbitMQ Management: http://localhost:15673
+
+### Ket qua kiem thu
+
+Da build thanh cong 3 project .NET 10.
+
+Da kiem thu duong truyen su kien gia lap:
+Outbox -> RabbitMQ -> Audit Worker -> PostgreSQL.
+
+Can kiem thu bo sung luong dang ky/huy thuc te
+va cac tinh huong mat ket noi giua cac service.
+
+### Gioi han
+
+He thong chua co co che khoi phuc giao dich
+phan tan hoan chinh.
